@@ -1,0 +1,47 @@
+# Policy & Escalation Agent rules.
+#
+# For each category: scores >= auto_action_threshold trigger an automatic
+# action (no human involved). Scores in [human_review_threshold,
+# auto_action_threshold) are "gray zone" and go to human review. Scores below
+# human_review_threshold result in no_action.
+categories:
+  nefret_soylemi: # hate speech
+    auto_action_threshold: 85
+    human_review_threshold: 50
+    action: remove_content
+
+  siddet: # violence
+    auto_action_threshold: 85
+    human_review_threshold: 55
+    action: remove_content
+
+  cinsel_icerik: # sexual content
+    auto_action_threshold: 80
+    human_review_threshold: 50
+    action: remove_content
+
+  spam:
+    auto_action_threshold: 75
+    human_review_threshold: 40
+    action: shadow_limit
+
+  yanlis_bilgi: # misinformation
+    auto_action_threshold: 80
+    human_review_threshold: 50
+    action: warn_user
+
+  taciz: # harassment
+    auto_action_threshold: 75
+    human_review_threshold: 45
+    action: shadow_limit
+
+  zararli_faaliyetler: # harmful activities
+    auto_action_threshold: 80
+    human_review_threshold: 50
+    action: remove_content
+
+# Fallback used when the top-scoring category isn't in the map above.
+default:
+  auto_action_threshold: 90
+  human_review_threshold: 60
+  action: no_action

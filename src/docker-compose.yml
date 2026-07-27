@@ -1,0 +1,63 @@
+# NOTE: every sibling POC project in this repo lives under a directory also
+# named "src", which is Docker Compose's default project-name source (the
+# directory basename). Without an explicit name here, this project's
+# containers/volumes/network would collide with sibling projects' identically
+# -named "src-app-1" / "src_pgdata" resources. Pinning an explicit, unique
+# project name avoids that entirely.
+name: content_moderation_agent_06
+
+services:
+  app:
+    build: .
+    ports:
+      - "8060:8000"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - CLAUDE_MODEL=${CLAUDE_MODEL:-claude-sonnet-4-5}
+      - DATABASE_URL=postgresql://moderationuser:moderationpass@postgres:5432/moderationdb
+      - REDIS_URL=redis://redis:6379/0
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - TS_TEAM_EMAIL=${TS_TEAM_EMAIL:-}
+      - POLICY_RULES_PATH=policy/policy_rules.yaml
+      - APP_ENV=${APP_ENV:-development}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6443:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: moderationdb
+      POSTGRES_USER: moderationuser
+      POSTGRES_PASSWORD: moderationpass
+    ports:
+      - "5493:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moderationuser -d moderationdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
